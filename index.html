@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Grundläggande Koordinatgeometri</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- MathJax for rendering math formulas -->
+    <script>
+        window.MathJax = {
+            tex: {
+                inlineMath: [['$', '$'], ['\\(', '\\)']],
+                displayMath: [['$$', '$$'], ['\\[', '\\]']]
+            },
+            startup: {
+                typeset: false // We will trigger it manually
+            }
+        };
+    </script>
+    <script id="MathJax-script" async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-btn {
+            transition: all 0.2s;
+        }
+        .option-btn:hover:not(:disabled) {
+            transform: scale(1.02);
+            border-color: #3b82f6;
+        }
+        .correct { background-color: #d1fae5; border-color: #10b981; color: #065f46; }
+        .wrong { background-color: #fee2e2; border-color: #ef4444; color: #991b1b; }
+        .disabled { opacity: 0.6; cursor: not-allowed; }
+    </style>
+</head>
+<body class="min-h-screen text-gray-800 p-4 md:p-8 flex items-center justify-center">
+
+    <div id="app" class="max-w-4xl w-full bg-white rounded-2xl shadow-xl overflow-hidden fade-in">
+        <!-- Content gets injected here -->
+    </div>
+
+    <script>
+        const questions = [
+            {
+                q: "Vad är avståndet mellan punkterna (1, 2) och (4, 2) i ett koordinatsystem?",
+                options: ["3", "4", "5", "2"],
+                correct: 0,
+                rationale: "Eftersom y-värdet (2) är detsamma för båda punkterna, räknar vi bara skillnaden i x-led: 4 - 1 = 3.",
+                formulaTitle: "Avstånd på en rät linje",
+                formula: "När y-koordinaten är densamma är avståndet $d = x_2 - x_1$ (förutsatt att $x_2$ är störst)."
+            },
+            {
+                q: "Vilket matematiskt uttryck visar hur man beräknar avståndet mellan origo (0, 0) och punkten (3, 4)?",
+                options: ["$3^2 + 4^2$", "$\\sqrt{3 + 4}$", "$\\sqrt{3^2 + 4^2}$", "$\\frac{4-0}{3-0}$"],
+                correct: 2,
+                rationale: "Avståndsformeln bygger på Pythagoras sats. Vi tar skillnaden i x i kvadrat plus skillnaden i y i kvadrat, och drar sedan roten ur hela summan.",
+                formulaTitle: "Avståndsformeln",
+                formula: "$$d = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}$$"
+            },
+            {
+                q: "Vilken punkt ligger exakt mitt emellan punkterna (2, 0) och (6, 0)?",
+                options: ["(3, 0)", "(8, 0)", "(4, 4)", "(4, 0)"],
+                correct: 3,
+                rationale: "Vi tar medelvärdet av x-koordinaterna: $\\frac{2 + 6}{2} = 4$. y-koordinaten är fortfarande 0.",
+                formulaTitle: "Mittpunktsformeln",
+                formula: "$$x_m = \\frac{x_1 + x_2}{2}$$\n$$y_m = \\frac{y_1 + y_2}{2}$$"
+            },
+            {
+                q: "Hur beräknar man x-koordinaten för mittpunkten mellan två punkter $(x_1, y_1)$ och $(x_2, y_2)$?",
+                options: ["Man adderar x-värdena och delar på 2", "Man subtraherar x-värdena från varandra", "Man multiplicerar x-värdena", "Man tar differensen och delar på 2"],
+                correct: 0,
+                rationale: "Att hitta mitten är som att räkna ut medelvärdet (snittet) av de två x-värdena.",
+                formulaTitle: "Mittpunktsformeln (x-led)",
+                formula: "$$x_m = \\frac{x_1 + x_2}{2}$$"
+            },
+            {
+                q: "Lutningen för en rät linje kallas k-värde. Hur beräknar man k-värdet om man känner till två punkter?",
+                options: ["Förändring i x delat med förändring i y", "Addera x- och y-koordinaterna", "Förändring i y delat med förändring i x", "Med hjälp av avståndsformeln"],
+                correct: 2,
+                rationale: "Lutningen är steget uppåt (y) delat med steget åt sidan (x), ofta kallat '\\( \\Delta y \\) genom \\( \\Delta x \\)'.",
+                formulaTitle: "Riktningskoefficient (k-värde)",
+                formula: "$$k = \\frac{y_2 - y_1}{x_2 - x_1}$$"
+            },
+            {
+                q: "Två linjer skär varandra vinkelrätt (med 90 graders vinkel). Den ena linjen har lutningen k = 2. Vad måste den andra linjens lutning vara?",
+                options: ["2", "-2", "0,5", "-0,5"],
+                correct: 3,
+                rationale: "För vinkelräta linjer gäller att $k_1 \\cdot k_2 = -1$. Så $2 \\cdot (-0,5) = -1$.",
+                formulaTitle: "Vinkelräta linjer",
+                formula: "$$k_1 \\cdot k_2 = -1$$\neller\n$$k_2 = -\\frac{1}{k_1}$$"
+            },
+            {
+                q: "I koordinatgeometri använder man ofta formler för att bevisa vilka figurer man har. Vad krävs för att en triangel ska kallas 'likbent'?",
+                options: ["Minst två av dess sidor måste ha exakt samma längd", "Alla tre sidor måste vara lika långa", "En av vinklarna måste vara 90 grader", "En sida måste vara vågrät"],
+                correct: 0,
+                rationale: "Ordet 'lik-bent' betyder att två ben (sidor) är lika långa. Detta kan bevisas med avståndsformeln.",
+                formulaTitle: "Likbent triangel",
+                formula: "En triangel är likbent om avståndet mellan två par av hörn är exakt lika stort. Exempel: $Avstånd_{AB} = Avstånd_{AC}$"
+            },
+            {
+                q: "En sträcka börjar i (0, 0). Mittpunkten är (2, 2). I vilken punkt måste sträckan sluta?",
+                options: ["(1, 1)", "(2, 2)", "(4, 4)", "(-2, -2)"],
+                correct: 2,
+                rationale: "Om man går 2 steg höger och 2 steg upp för att nå mitten, måste man gå lika långt till för att nå slutet (2+2=4 och 2+2=4).",
+                formulaTitle: "Mittpunktsformeln (baklänges)",
+                formula: "Vi vet att $2 = \\frac{0 + x_2}{2}$. Genom att multiplicera med 2 får vi $4 = x_2$."
+            },
+            {
+                q: "Hur långt från origo (0,0) ligger punkten (3, 4)?",
+                options: ["7 längdenheter", "5 längdenheter", "1 längdenhet", "25 längdenheter"],
+                correct: 1,
+                rationale: "Avståndet är hypotenusan i en rätvinklig triangel med sidorna 3 och 4. Enligt Pythagoras sats: $\\sqrt{3^2 + 4^2} = \\sqrt{9 + 16} = \\sqrt{25} = 5$.",
+                formulaTitle: "Pythagoras Sats",
+                formula: "$$a^2 + b^2 = c^2$$\n$$c = \\sqrt{a^2 + b^2}$$"
+            },
+            {
+                q: "Om du multiplicerar riktningskoefficienterna (k-värdena) för två linjer och resultatet blir -1, vad vet du om linjerna?",
+                options: ["De är parallella", "De skär aldrig varandra", "De går båda genom origo", "De är vinkelräta mot varandra"],
+                correct: 3,
+                rationale: "Detta är det matematiska beviset för att två linjer skär varandra i exakt 90 grader (rätta vinklar).",
+                formulaTitle: "Vinkelräta linjer",
+                formula: "$$k_1 \\cdot k_2 = -1$$"
+            }
+        ];
+
+        let originalQueue = [...Array(questions.length).keys()]; // [0, 1, 2... 9]
+        let retryQueue = [];
+        let currentQueue = originalQueue;
+        let queueIndex = 0;
+        let phase = 'start'; // start, main, retry, end
+        let score = 0;
+        let hasAnsweredCurrent = false;
+
+        const appDiv = document.getElementById('app');
+
+        function renderMath() {
+            if (window.MathJax && window.MathJax.typesetPromise) {
+                window.MathJax.typesetPromise([appDiv]).catch((err) => console.log(err.message));
+            }
+        }
+
+        function renderStartScreen() {
+            appDiv.innerHTML = `
+                <div class="p-8 text-center fade-in">
+                    <h1 class="text-4xl font-bold text-blue-600 mb-4">Grundläggande Koordinatgeometri</h1>
+                    <p class="text-lg text-gray-600 mb-8">Ett quiz på E-nivå för att öva på avstånd, mittpunkter och lutning. <br>Du får en relevant formel som hjälp till varje fråga!</p>
+                    <button onclick="startQuiz()" class="bg-blue-600 text-white px-8 py-3 rounded-full text-lg font-semibold hover:bg-blue-700 transition shadow-lg">Starta Quizet</button>
+                </div>
+            `;
+            renderMath();
+        }
+
+        function startQuiz() {
+            phase = 'main';
+            queueIndex = 0;
+            score = 0;
+            retryQueue = [];
+            currentQueue = [...originalQueue];
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            hasAnsweredCurrent = false;
+            const qIndex = currentQueue[queueIndex];
+            const qData = questions[qIndex];
+            
+            const progressText = phase === 'main' 
+                ? `Fråga ${queueIndex + 1} av ${currentQueue.length}`
+                : `Repetition: ${currentQueue.length - queueIndex} fråga/frågor kvar`;
+
+            appDiv.innerHTML = `
+                <!-- Header -->
+                <div class="bg-blue-600 text-white p-4 flex justify-between items-center">
+                    <h2 class="text-xl font-bold">Koordinatgeometri</h2>
+                    <span class="text-blue-100 font-medium">${progressText}</span>
+                </div>
+
+                <div class="flex flex-col md:flex-row">
+                    <!-- Left: Question & Options -->
+                    <div class="md:w-2/3 p-6 border-b md:border-b-0 md:border-r border-gray-200">
+                        <div class="mb-2 text-sm text-gray-500 uppercase tracking-wide font-semibold">${phase === 'retry' ? 'Repetitionsfas' : ''}</div>
+                        <h3 class="text-2xl font-semibold mb-6 text-gray-800">${qData.q}</h3>
+                        
+                        <div class="space-y-3" id="options-container">
+                            ${qData.options.map((opt, i) => `
+                                <button onclick="checkAnswer(${i})" id="btn-${i}" class="option-btn w-full text-left p-4 rounded-lg border-2 border-gray-200 bg-white font-medium text-lg text-gray-700 hover:bg-blue-50 focus:outline-none">
+                                    ${opt}
+                                </button>
+                            `).join('')}
+                        </div>
+
+                        <div id="feedback-container" class="mt-6 hidden rounded-lg p-4 fade-in">
+                            <p id="feedback-text" class="font-medium text-lg mb-2"></p>
+                            <p id="rationale-text" class="text-gray-700"></p>
+                            <button id="next-btn" onclick="nextQuestion()" class="mt-4 bg-blue-600 text-white px-6 py-2 rounded-lg font-semibold hover:bg-blue-700 transition">Nästa fråga</button>
+                        </div>
+                    </div>
+
+                    <!-- Right: Formula Helper -->
+                    <div class="md:w-1/3 p-6 bg-blue-50 flex flex-col items-center justify-start border-l-4 border-blue-200">
+                        <div class="bg-white p-5 rounded-xl shadow-sm w-full border border-blue-100 relative">
+                            <div class="absolute -top-3 left-1/2 transform -translate-x-1/2 w-max bg-blue-200 text-blue-800 text-xs font-bold uppercase py-1 px-3 rounded-full">
+                                Formelsamling (NP)
+                            </div>
+                            <div class="mt-4 space-y-5 text-left w-full">
+                                <div>
+                                    <h4 class="font-bold text-gray-700 text-sm border-b border-gray-200 pb-1">Avståndsformeln</h4>
+                                    <div class="text-sm text-gray-800 flex justify-center mt-2 overflow-x-auto">
+                                        $$d = \\sqrt{(x_2 - x_1)^2 + (y_2 - y_1)^2}$$
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-700 text-sm border-b border-gray-200 pb-1">Mittpunktsformeln</h4>
+                                    <div class="text-sm text-gray-800 flex justify-center mt-2 overflow-x-auto">
+                                        $$x_m = \\frac{x_1 + x_2}{2}, \\; y_m = \\frac{y_1 + y_2}{2}$$
+                                    </div>
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-700 text-sm border-b border-gray-200 pb-1">Riktningskoefficient</h4>
+                                    <div class="text-sm text-gray-800 flex justify-center mt-2 overflow-x-auto">
+                                        $$k = \\frac{y_2 - y_1}{x_2 - x_1}$$
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            renderMath();
+        }
+
+        function checkAnswer(selectedIndex) {
+            if (hasAnsweredCurrent) return;
+            hasAnsweredCurrent = true;
+
+            const qIndex = currentQueue[queueIndex];
+            const qData = questions[qIndex];
+            const isCorrect = selectedIndex === qData.correct;
+
+            // Disable all buttons
+            for (let i = 0; i < qData.options.length; i++) {
+                const btn = document.getElementById(`btn-${i}`);
+                btn.classList.add('disabled');
+                btn.disabled = true;
+                
+                if (i === qData.correct) {
+                    btn.classList.add('correct');
+                    btn.classList.remove('border-gray-200');
+                } else if (i === selectedIndex && !isCorrect) {
+                    btn.classList.add('wrong');
+                    btn.classList.remove('border-gray-200');
+                }
+            }
+
+            // Logic for scoring and retries
+            if (isCorrect) {
+                if (phase === 'main') score++;
+            } else {
+                // If wrong, add to retry queue
+                retryQueue.push(qIndex);
+            }
+
+            // Show feedback
+            const feedbackContainer = document.getElementById('feedback-container');
+            const feedbackText = document.getElementById('feedback-text');
+            const rationaleText = document.getElementById('rationale-text');
+
+            feedbackContainer.classList.remove('hidden');
+            if (isCorrect) {
+                feedbackContainer.className = "mt-6 rounded-lg p-4 bg-green-100 border border-green-300 fade-in";
+                feedbackText.className = "font-bold text-lg mb-2 text-green-800";
+                feedbackText.innerHTML = "✓ Rätt svar!";
+            } else {
+                feedbackContainer.className = "mt-6 rounded-lg p-4 bg-red-100 border border-red-300 fade-in";
+                feedbackText.className = "font-bold text-lg mb-2 text-red-800";
+                feedbackText.innerHTML = "✗ Fel svar.";
+            }
+            rationaleText.innerHTML = qData.rationale;
+
+            renderMath();
+        }
+
+        function nextQuestion() {
+            queueIndex++;
+            if (queueIndex < currentQueue.length) {
+                renderQuestion();
+            } else {
+                // Reached end of current queue
+                if (retryQueue.length > 0) {
+                    // Enter or stay in retry phase
+                    phase = 'retry';
+                    currentQueue = [...retryQueue];
+                    retryQueue = []; // Reset for the next pass
+                    queueIndex = 0;
+                    renderTransitionScreen();
+                } else {
+                    // All done!
+                    renderEndScreen();
+                }
+            }
+        }
+
+        function renderTransitionScreen() {
+            appDiv.innerHTML = `
+                <div class="p-8 text-center fade-in">
+                    <h2 class="text-3xl font-bold text-orange-500 mb-4">Dags för repetition!</h2>
+                    <p class="text-lg text-gray-600 mb-6">Det finns ${currentQueue.length} fråga/frågor som du hade fel på. Vi tar dem en gång till så att det sätter sig!</p>
+                    <button onclick="renderQuestion()" class="bg-orange-500 text-white px-8 py-3 rounded-full text-lg font-semibold hover:bg-orange-600 transition shadow-lg">Börja repetera</button>
+                </div>
+            `;
+            renderMath();
+        }
+
+        function renderEndScreen() {
+            const maxScore = originalQueue.length;
+            const percentage = Math.round((score / maxScore) * 100);
+            
+            let message = "";
+            if (percentage >= 90) message = "Strålande jobbat! Du har stenkoll på grunderna i koordinatgeometri.";
+            else if (percentage >= 60) message = "Bra jobbat! Du förstår koncepten väl.";
+            else message = "Bra kämpat! Nu när du har repeterat frågorna är du säkert redo för nästa steg.";
+
+            appDiv.innerHTML = `
+                <div class="p-8 text-center fade-in flex flex-col items-center">
+                    <div class="w-24 h-24 bg-green-100 rounded-full flex items-center justify-center mb-6">
+                        <svg class="w-12 h-12 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                    </div>
+                    <h2 class="text-4xl font-bold text-gray-800 mb-2">Bra jobbat!</h2>
+                    <p class="text-2xl font-semibold text-blue-600 mb-4">Ditt resultat: ${score} av ${maxScore} rätt (första försöket)</p>
+                    <p class="text-lg text-gray-600 mb-8 max-w-md">${message} Alla felaktiga svar har repeterats och klarats av!</p>
+                    <button onclick="startQuiz()" class="bg-blue-600 text-white px-8 py-3 rounded-full text-lg font-semibold hover:bg-blue-700 transition shadow-lg">Gör quizet igen</button>
+                </div>
+            `;
+            renderMath();
+        }
+
+        // Initialize
+        renderStartScreen();
+    </script>
+</body>
+</html>
